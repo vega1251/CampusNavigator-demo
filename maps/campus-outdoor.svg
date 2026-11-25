@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1660">
+  <rect width="1000" height="1660" fill="#f3f7f5"/>
+  <text x="60" y="52" font-size="34" font-weight="600" fill="#173e59">Территория корпуса №11</text>
+  <text x="60" y="92" font-size="23" fill="#607c89">Дорожки и двери · схема без масштаба</text>
+  <g fill="#e1eddf">
+    <rect x="510" y="325" width="165" height="250" rx="20"/>
+    <rect x="535" y="700" width="300" height="660" rx="45"/>
+    <rect x="80" y="710" width="160" height="680" rx="45"/>
+  </g>
+  <g fill="#c5dcc4" stroke="#b3ceb5" stroke-width="2">
+    <circle cx="550" cy="370" r="20"/><circle cx="630" cy="390" r="24"/>
+    <circle cx="560" cy="510" r="22"/><circle cx="635" cy="530" r="19"/>
+    <circle cx="625" cy="790" r="25"/><circle cx="740" cy="920" r="28"/>
+    <circle cx="650" cy="1080" r="24"/><circle cx="740" cy="1250" r="26"/>
+    <circle cx="160" cy="850" r="25"/><circle cx="155" cy="1160" r="28"/>
+  </g>
+  <g fill="#dce8f2" stroke="#8faac0" stroke-width="3">
+    <path d="M60 130H770V70H870V260H60Z"/>
+    <path d="M320 290H450V600H320Z"/>
+    <path d="M340 700H470V1370H340V1260H285V1160H340V1060H275V960H340Z"/>
+  </g>
+  <g fill="#234b66" font-size="30" font-weight="600" text-anchor="middle">
+    <text x="455" y="201">Основной корпус</text>
+    <text x="394" y="1050" transform="rotate(-90 394 1050)">Лабораторный корпус</text>
+  </g>
+  <text x="592" y="460" font-size="27" fill="#52795c" text-anchor="middle">Двор</text>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path id="outdoor-path-border" d="M670 260V300H485L450 260M670 300H700V600H485V300M450 560H485M485 600V1340M470 860H485M470 1180H485M470 1340H485M485 1340V1400H380V1450H400" stroke="#cad4d6" stroke-width="24"/>
+    <path id="outdoor-paths" d="M670 260V300H485L450 260M670 300H700V600H485V300M450 560H485M485 600V1340M470 860H485M470 1180H485M470 1340H485M485 1340V1400H380V1450H400" stroke="#ffffff" stroke-width="17"/>
+  </g>
+  <g fill="#173e59" font-size="34" font-weight="600">
+    <text x="710" y="270">О-1</text><text x="365" y="288">О-2</text>
+    <text x="530" y="567">О-3</text><text x="530" y="872">Л-1</text>
+    <text x="530" y="1192">Л-2</text><text x="530" y="1352">Л-3</text>
+  </g>
+  <g class="street-door" pointer-events="none" fill="white" stroke="#1f4b99" stroke-width="2">
+    <g id="site-door-O1" transform="translate(670 260)"><circle r="17"/><path d="M-7 11V-11H7V11M-7 11H7M1 0H4" fill="none"/></g>
+    <g id="site-door-O2" transform="translate(450 260)"><circle r="17"/><path d="M-7 11V-11H7V11M-7 11H7M1 0H4" fill="none"/></g>
+    <g id="site-door-O3" transform="translate(450 560)"><circle r="17"/><path d="M-7 11V-11H7V11M-7 11H7M1 0H4" fill="none"/></g>
+    <g id="site-door-L1" transform="translate(470 860)"><circle r="17"/><path d="M-7 11V-11H7V11M-7 11H7M1 0H4" fill="none"/></g>
+    <g id="site-door-L2" transform="translate(470 1180)"><circle r="17"/><path d="M-7 11V-11H7V11M-7 11H7M1 0H4" fill="none"/></g>
+    <g id="site-door-L3" transform="translate(470 1340)"><circle r="17"/><path d="M-7 11V-11H7V11M-7 11H7M1 0H4" fill="none"/></g>
+  </g>
+<g pointer-events="none"><rect x="400" y="1420" width="180" height="140" fill="#dce8f2" stroke="#8faac0" stroke-width="3"/><text x="310" y="1460" font-size="34" fill="#173e59">?-1</text><text x="490" y="1600" text-anchor="middle" font-size="24" fill="#315b60">?????????? ????????</text></g><g id="site-door-C1" class="street-door" pointer-events="none" transform="translate(400 1450)" fill="white" stroke="#1f4b99" stroke-width="2"><circle r="17"/><path d="M-7 11V-11H7V11M-7 11H7M1 0H4" fill="none"/></g></svg>

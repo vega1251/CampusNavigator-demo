@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Campus Navigator — корпус №11</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+    <script type="module" src="./js/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"
+        >Campus Navigator<span>ОГУ имени И. С. Тургенева</span></a
+      ><span class="building">Корпус №11</span>
+    </header>
+    <main>
+      <aside aria-label="Поиск помещений">
+        <h1>Найдите нужную аудиторию</h1>
+        <p class="intro">Основная и лабораторная части корпуса</p>
+        <label for="search">Номер или название помещения</label>
+        <input
+          id="search"
+          type="search"
+          placeholder="Например, 11-328 или 225л"
+          autocomplete="off"
+          maxlength="150"
+        />
+        <p id="results-status" role="status" class="muted">
+          Загрузка справочника…
+        </p>
+        <ul id="results" aria-label="Результаты поиска"></ul>
+        <section
+          id="selected"
+          aria-label="Выбранное помещение"
+          hidden
+        ></section>
+        <details id="route-panel" open>
+          <summary>Маршрут по корпусу</summary>
+          <form id="route-form">
+            <label for="route-floor">Просмотр этажа</label>
+            <select id="route-floor" disabled></select>
+            <label for="route-wing">Часть корпуса</label>
+            <select id="route-wing" disabled></select>
+            <label for="route-from">Откуда</label>
+            <select id="route-from" required disabled>
+              <option value="">Выберите помещение</option>
+            </select>
+            <label for="route-to">Куда</label>
+            <select id="route-to" required disabled>
+              <option value="">Выберите помещение</option>
+            </select>
+            <div class="route-actions">
+              <button id="build-route" type="submit" disabled>
+                Показать маршрут
+              </button>
+              <button id="clear-route" type="button">Сбросить</button>
+            </div>
+          </form>
+          <p id="route-status" role="status">Загрузка точек…</p>
+          <section id="route-steps" aria-label="Пошаговые инструкции" hidden>
+            <p id="step-counter" role="status"></p>
+            <ol id="step-list"></ol>
+            <div class="route-actions">
+              <button id="previous-step" type="button">Назад</button>
+              <button id="next-step" type="button">Далее</button>
+            </div>
+            <p class="muted">Переключайте шаги вручную по мере движения.</p>
+          </section>
+        </details>
+      </aside>
+      <section class="map-panel" aria-label="Карта корпуса">
+        <div class="toolbar">
+          <label for="floor">Этаж</label
+          ><select id="floor" disabled></select
+          ><span id="floor-status" class="muted"></span>
+          <div class="map-route-actions">
+            <button id="map-territory" type="button" aria-pressed="false" disabled>Общий план</button>
+            <button
+              id="map-pick-route"
+              type="button"
+              aria-pressed="false"
+              disabled
+            >
+              Выбрать маршрут
+            </button>
+            <button id="map-clear-route" type="button">Сброс</button>
+          </div>
+        </div>
+        <p id="map-pick-status" role="status">
+          Нажмите «Выбрать маршрут», затем начало А и конец Б на карте.
+        </p>
+        <div
+          id="route-view-controls"
+          class="route-view-controls"
+          role="group"
+          aria-label="Вид маршрута"
+          hidden
+        >
+          <button id="view-overview" type="button" aria-pressed="true">
+            Весь маршрут
+          </button>
+          <button id="view-steps" type="button" aria-pressed="false">
+            По шагам
+          </button>
+        </div>
+        <section
+          id="route-overview"
+          aria-label="Все участки маршрута"
+          hidden
+        ></section>
+        <div id="map-host" aria-label="Интерактивная карта этажа"></div>
+        <div id="map-controls" class="map-controls">
+          <button id="zoom-in" aria-label="Приблизить">+</button
+          ><button id="zoom-out" aria-label="Отдалить">−</button
+          ><button id="reset">Весь этаж</button>
+        </div>
+        <p id="map-status" role="status">Загрузка карты…</p>
+      </section>
+    </main>
+    <footer>Campus Navigator · Карты, поиск и маршруты</footer>
+  </body>
+</html>
