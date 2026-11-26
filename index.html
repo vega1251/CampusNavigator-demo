@@ -79,14 +79,6 @@
           <label for="floor">Этаж</label
           ><select id="floor" disabled></select
           ><span id="floor-status" class="muted"></span>
-        <div id="map-route-options" hidden>
-          <label for="map-route-mode">Вариант маршрута</label>
-          <select id="map-route-mode" aria-describedby="map-route-mode-hint">
-            <option value="standard">Обычный</option>
-            <option value="prefer_indoor">По возможности внутри</option>
-          </select>
-          <small id="map-route-mode-hint" class="muted">«По возможности внутри» — если не хочется идти по улице.</small>
-        </div>
           <div class="map-route-actions">
             <button id="map-territory" type="button" aria-pressed="false" disabled>Общий план</button>
             <button
@@ -99,6 +91,14 @@
             </button>
             <button id="map-clear-route" type="button">Сброс</button>
           </div>
+        </div>
+        <div id="map-route-options" hidden>
+          <label for="map-route-mode">Вариант маршрута</label>
+          <select id="map-route-mode" aria-describedby="map-route-mode-hint">
+            <option value="standard">Обычный</option>
+            <option value="prefer_indoor">По возможности внутри</option>
+          </select>
+          <small id="map-route-mode-hint" class="muted">«По возможности внутри» — если не хочется идти по улице.</small>
         </div>
         <p id="map-pick-status" role="status">
           Нажмите «Выбрать маршрут», затем начало А и конец Б на карте.

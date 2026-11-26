@@ -134,10 +134,6 @@ export class FloorMap {
     }
     this.reset();
     this.labelRooms(rooms);
-    // Открытые зоны используют стены исходного плана без второго контура.
-    for (const id of ["local-lobby"]) {
-      svg.querySelector(`#${id}`)?.classList.add("open-zone");
-    }
     closeFillGaps(svg);
     const streetDoor = svg.querySelector("#local-street-door");
     if (streetDoor) {
@@ -278,26 +274,16 @@ export class FloorMap {
       text.setAttribute("fill", stair ? "white" : "black");
       text.setAttribute("pointer-events", "none");
       text.setAttribute("text-rendering", "geometricPrecision");
-      const publicPoint =
-        room.floor === 1 &&
-        [
-          "local-lobby",
-        ].includes(room.source_id);
-      if (publicPoint) text.setAttribute("font-weight", "600");
       this.svg.append(text);
       const words = name.split(/\s+/);
-      let size = publicPoint
-          ? 20
-          : /^(Актовый зал|Военный учебный центр)$/i.test(name)
-            ? 24
-            : 16,
+      let size = /^(Актовый зал|Военный учебный центр)$/i.test(name) ? 24 : 16,
         lines;
       const family = getComputedStyle(text).fontFamily;
       const measure = (value) => measureContext.measureText(value).width;
       // Переносим и уменьшаем текст по реальным размерам SVG-шрифта.
       do {
         text.setAttribute("font-size", size);
-        measureContext.font = `${publicPoint ? "600 " : ""}${size}px ${family}`;
+        measureContext.font = `${size}px ${family}`;
         lines = room.number ? [String(room.number)] : [];
         let line = "";
         for (const word of words) {

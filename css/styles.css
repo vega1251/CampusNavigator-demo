@@ -466,10 +466,6 @@ select {
   stroke-width: 2px;
   stroke-dasharray: none;
 }
-#map-host .auditorium.location-marker.open-zone,
-.overview-map .auditorium.location-marker.open-zone {
-  stroke: none;
-}
 #map-host .auditorium:hover {
   fill: #83c4cb;
 }
