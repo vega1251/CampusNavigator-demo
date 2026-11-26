@@ -51,6 +51,8 @@ export async function pagesFetch(url) {
     return points ? json(points) : error("Для этой части этажа нет схемы маршрутов.");
   }
   if (pathname === "/api/routes/preview") {
+    const mode = params.get("mode") ?? "standard";
+    if (mode !== "standard" && mode !== "prefer_indoor") return error("Неизвестный вариант маршрута.", 422);
     const start = data.destinations.indexOf(params.get("from"));
     const end = data.destinations.indexOf(params.get("to"));
     if (start < 0 || end < 0) return error("Для выбранного помещения нет точки маршрута.", 409);
@@ -61,7 +63,9 @@ export async function pagesFetch(url) {
         throw failure;
       });
     }
-    const route = (await sourceRoutes)[end];
+    const routes = await sourceRoutes;
+    const route = mode === "prefer_indoor" && Object.hasOwn(routes.prefer_indoor, end)
+      ? routes.prefer_indoor[end] : routes.standard[end];
     return route ? json(route) : error("Между выбранными точками нет пути.", 409);
   }
   return error("Данные не найдены.");

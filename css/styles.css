@@ -31,6 +31,18 @@
   min-width: 0;
   font-size: 13px;
 }
+.overview-outdoor {
+  color: #086e79;
+  font-weight: 650;
+}
+.overview-outdoor::before {
+  content: "";
+  display: inline-block;
+  width: 1.5em;
+  margin-right: .5em;
+  border-top: 4px solid #087e8b;
+  vertical-align: middle;
+}
 .route-actions {
   display: flex;
   gap: 8px;
@@ -311,6 +323,16 @@ select {
 #map-pick-route:disabled {
   opacity: 0.55;
   cursor: default;
+}
+#map-route-options {
+  padding: 10px 22px 0;
+}
+#map-route-options select {
+  max-width: 100%;
+}
+#map-route-mode-hint {
+  display: block;
+  margin-top: 4px;
 }
 #map-pick-status {
   margin: 0;

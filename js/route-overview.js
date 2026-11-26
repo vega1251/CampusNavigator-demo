@@ -1,6 +1,6 @@
 import { pagesFetch } from "./pages-api.js";
 import { FloorMap } from "./map.js";
-import { displaySegments } from "./route-display.js";
+import { displaySegments, routePoints } from "./route-display.js";
 
 // Независимые карты участков: прокрутка страницы не превращается в перетаскивание SVG.
 export class RouteOverview {
@@ -66,11 +66,17 @@ export class RouteOverview {
         title.textContent = `${order + 1}. ${place}`;
         const wing = document.createElement("p");
         wing.className = "overview-wing";
-        wing.textContent = segment.wings.filter((value) => value !== "outdoor")
-          .map((value) =>
-            value === "lab" ? "Лабораторная часть" : "Основная часть",
-          )
+        wing.textContent = segment.wings.map((value) => ({
+          lab: "Лабораторная часть",
+          main: "Основная часть",
+          outdoor: "Улица",
+        })[value])
           .join(" → ");
+        const outdoorSections = indices.map((i) => route.segments[i])
+          .filter((section) => section.environment === "outdoor").map(routePoints);
+        const outdoorLegend = document.createElement("p");
+        outdoorLegend.className = "overview-outdoor";
+        outdoorLegend.textContent = "Участок на улице";
         const canvas = document.createElement("div");
         canvas.className = "overview-map";
         canvas.setAttribute(
@@ -91,7 +97,9 @@ export class RouteOverview {
           hint.textContent = step.text;
           hints.append(hint);
         }
-        card.append(title, wing, canvas, hints);
+        card.append(title, wing);
+        if (outdoorSections.length) card.append(outdoorLegend);
+        card.append(canvas, hints);
         item.append(card);
         for (const step of steps.filter((step) => step.kind === "stairs")) {
           const transfer = document.createElement("p");
@@ -124,6 +132,7 @@ export class RouteOverview {
             startLabel: index === 0 ? "А" : "",
             endLabel: lastIndex === route.segments.length - 1 ? "Б" : "",
           });
+          if (outdoorSections.length) map.highlightRouteSections(outdoorSections, index);
           // Повторные этажи не создают дублирующиеся HTML/SVG ID.
           for (const node of [map.svg, ...map.svg.querySelectorAll("[id]")]) {
             if (node.id) node.id = `overview-${version}-${index}-${node.id}`;

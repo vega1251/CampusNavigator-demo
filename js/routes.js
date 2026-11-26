@@ -13,6 +13,8 @@ export async function setupRoutes({
   const $ = (id) => document.getElementById(id);
   const from = $("route-from"),
     to = $("route-to"),
+    preference = $("route-mode"),
+    mapPreference = $("map-route-mode"),
     floor = $("route-floor"),
     wing = $("route-wing");
   const status = $("route-status"),
@@ -70,6 +72,9 @@ export async function setupRoutes({
   }
   function controls() {
     $("build-route").disabled = !ready || building;
+    preference.disabled = !ready || building;
+    mapPreference.disabled = preference.disabled;
+    $("map-route-options").hidden = !mode;
     pick.disabled = !ready || building || !!route;
     $("map-territory").disabled = !ready || building;
     pick.setAttribute("aria-pressed", String(!!mode));
@@ -216,7 +221,7 @@ export async function setupRoutes({
     status.textContent = "Расчёт маршрута…";
     try {
       const data = await get(
-        `/api/routes/preview?${new URLSearchParams({ from: start, to: end })}`,
+        `/api/routes/preview?${new URLSearchParams({ from: start, to: end, mode: preference.value })}`,
       );
       if (version !== generation) return;
       mode = null;
@@ -226,7 +231,8 @@ export async function setupRoutes({
       status.textContent =
         data.status === "already_there"
           ? "Начало и конец совпадают."
-          : `${startName} → ${endName}.`;
+          : `${startName} → ${endName}.` +
+            (data.segments.some(isOutdoor) ? " Часть пути проходит по улице." : "");
       pickStatus.textContent =
         "Маршрут построен. Нажатия на объекты его не изменяют. Новый выбор — после «Сбросить».";
     } catch (error) {
@@ -308,6 +314,8 @@ export async function setupRoutes({
   }
   from.addEventListener("change", draftChanged);
   to.addEventListener("change", draftChanged);
+  preference.addEventListener("change", () => { mapPreference.value = preference.value; });
+  mapPreference.addEventListener("change", () => { preference.value = mapPreference.value; });
   floor.addEventListener("change", async () => {
     browse();
     try {
@@ -350,6 +358,7 @@ export async function setupRoutes({
   pick.addEventListener("click", () => {
     if (route || !ready || building) return;
     mode = mode ? null : "from";
+    mapPreference.value = preference.value;
     mapStart = null;
     map.clearStart();
     pickStatus.textContent = mode

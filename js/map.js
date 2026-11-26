@@ -380,6 +380,9 @@ export class FloorMap {
     this.svg.append(group);
   }
   highlightStep(points, segmentIndex = 0) {
+    this.highlightRouteSections([points], segmentIndex);
+  }
+  highlightRouteSections(sections, segmentIndex) {
     this.svg?.querySelectorAll(".route-step").forEach((node) => node.remove());
     const overlay = this.svg?.querySelector(
       `.route-overlay[data-segment-index="${segmentIndex}"]`,
@@ -388,7 +391,7 @@ export class FloorMap {
     overlay.querySelector(".route-step")?.remove();
     const group = document.createElementNS(NS, "g");
     group.setAttribute("class", "route-step");
-    if (points.length > 1) {
+    for (const points of sections.filter((section) => section.length > 1)) {
       for (const [color, width] of [
         ["white", 14],
         ["#087e8b", 8],

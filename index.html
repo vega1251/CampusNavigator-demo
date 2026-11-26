@@ -49,6 +49,12 @@
             <select id="route-to" required disabled>
               <option value="">Выберите помещение</option>
             </select>
+            <label for="route-mode">Вариант маршрута</label>
+            <select id="route-mode" aria-describedby="route-mode-hint">
+              <option value="standard">Обычный</option>
+              <option value="prefer_indoor">По возможности внутри</option>
+            </select>
+            <small id="route-mode-hint" class="muted">«По возможности внутри» — если не хочется идти по улице.</small>
             <div class="route-actions">
               <button id="build-route" type="submit" disabled>
                 Показать маршрут
@@ -56,6 +62,10 @@
               <button id="clear-route" type="button">Сбросить</button>
             </div>
           </form>
+          <p class="route-notice">
+            Пробные маршруты по схеме ОГУ. Проходимость нужно проверить на
+            месте.
+          </p>
           <p id="route-status" role="status">Загрузка точек…</p>
           <section id="route-steps" aria-label="Пошаговые инструкции" hidden>
             <p id="step-counter" role="status"></p>
@@ -67,12 +77,29 @@
             <p class="muted">Переключайте шаги вручную по мере движения.</p>
           </section>
         </details>
+        <p class="source">
+          Карты и справочник:
+          <a
+            href="https://map.oreluniver.ru/?building=11&floor=1"
+            target="_blank"
+            rel="noopener"
+            >карта ОГУ</a
+          >. Локальная копия. Проходимость участков требует проверки.
+        </p>
       </aside>
       <section class="map-panel" aria-label="Карта корпуса">
         <div class="toolbar">
           <label for="floor">Этаж</label
           ><select id="floor" disabled></select
           ><span id="floor-status" class="muted"></span>
+        <div id="map-route-options" hidden>
+          <label for="map-route-mode">Вариант маршрута</label>
+          <select id="map-route-mode" aria-describedby="map-route-mode-hint">
+            <option value="standard">Обычный</option>
+            <option value="prefer_indoor">По возможности внутри</option>
+          </select>
+          <small id="map-route-mode-hint" class="muted">«По возможности внутри» — если не хочется идти по улице.</small>
+        </div>
           <div class="map-route-actions">
             <button id="map-territory" type="button" aria-pressed="false" disabled>Общий план</button>
             <button
@@ -117,6 +144,6 @@
         <p id="map-status" role="status">Загрузка карты…</p>
       </section>
     </main>
-    <footer>Campus Navigator · Карты, поиск и маршруты</footer>
+    <footer>Campus Navigator · Карты, поиск и пробные маршруты</footer>
   </body>
 </html>
