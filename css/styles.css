@@ -297,7 +297,8 @@ select {
 }
 #map-pick-route,
 #map-territory,
-#map-clear-route {
+#map-clear-route,
+#lost-start {
   border: 1px solid #17617e;
   border-radius: 7px;
   padding: 9px 12px;
@@ -324,11 +325,39 @@ select {
   opacity: 0.55;
   cursor: default;
 }
+#lost-start {
+  margin-inline-start: auto;
+  border-color: #355b7b;
+  background: #e9f3fa;
+  color: #173650;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#lost-start:hover:not(:disabled) {
+  background: #dbeaf6;
+}
+#lost-start:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 #map-route-options {
   padding: 10px 22px 0;
 }
 #map-route-options select {
   max-width: 100%;
+}
+#lost-panel {
+  margin-block: 8px;
+  padding: 12px;
+  border: 1px solid #b9ccd7;
+  border-radius: 8px;
+}
+#lost-panel label {
+  display: block;
+  margin-block: 4px;
+}
+#lost-results {
+  width: 100%;
 }
 #map-route-mode-hint {
   display: block;

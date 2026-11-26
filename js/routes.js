@@ -2,6 +2,10 @@ import { pagesFetch } from "./pages-api.js";
 import { RouteOverview } from "./route-overview.js";
 import { routePoints, mapEnvironment as segmentEnvironment } from "./route-display.js";
 
+function normalizeRoomQuery(value) {
+  return value.trim().toLowerCase().replaceAll("ё", "е").replace(/^11[-–—\s]+/, "");
+}
+
 // Построенный маршрут хранится отдельно от выбора помещений и просмотра карты.
 export async function setupRoutes({
   map,
@@ -20,8 +24,16 @@ export async function setupRoutes({
   const status = $("route-status"),
     pick = $("map-pick-route"),
     pickStatus = $("map-pick-status");
+  const lostButton = $("lost-start"),
+    lostPanel = $("lost-panel"),
+    lostSearch = $("lost-search"),
+    lostResults = $("lost-results"),
+    lostStatus = $("lost-status"),
+    lostConfirm = $("lost-confirm");
   const wingTitle = (value) =>
     value === "lab" ? "Лабораторная часть" : "Основная часть";
+  const pointLabel = (point) =>
+    `${point.number ? `11-${point.number}` : point.title} · ${point.floor} этаж · ${wingTitle(point.wing)}`;
   const isOutdoor = (segment) => segment.environment === "outdoor";
   let mapEnvironment = initialFloor === 1 ? "combined" : "indoor";
   let returnFloor = initialFloor;
@@ -36,6 +48,7 @@ export async function setupRoutes({
     points = new Map(),
     ready = false,
     route = null,
+    routeRequest = null,
     activeStep = 0;
   let generation = 0,
     stepGeneration = 0,
@@ -71,14 +84,22 @@ export async function setupRoutes({
     return data;
   }
   function controls() {
-    $("build-route").disabled = !ready || building;
+    const recovering = mode === "recover";
+    $("build-route").disabled = !ready || building || recovering;
     preference.disabled = !ready || building;
     mapPreference.disabled = preference.disabled;
-    $("map-route-options").hidden = !mode;
-    pick.disabled = !ready || building || !!route;
+    $("map-route-options").hidden = !mode || recovering;
+    pick.disabled = !ready || building || !!route || recovering;
     $("map-territory").disabled = !ready || building;
-    pick.setAttribute("aria-pressed", String(!!mode));
-    pick.textContent = mode ? "Отменить выбор" : "Выбрать маршрут";
+    pick.setAttribute("aria-pressed", String(!!mode && !recovering));
+    pick.textContent = mode && !recovering ? "Отменить выбор" : "Выбрать маршрут";
+    lostButton.disabled = !ready || building || recovering;
+    lostButton.setAttribute("aria-expanded", String(recovering));
+    lostPanel.hidden = !recovering;
+    lostConfirm.disabled = !recovering || !mapStart || building;
+    lostConfirm.textContent = (routeRequest?.to || to.value)
+      ? "Перестроить маршрут"
+      : "Установить начало";
   }
   function fillWings(value, preferred = wing.value) {
     floor.value = String(value);
@@ -94,6 +115,43 @@ export async function setupRoutes({
   }
   function canChoose(id) {
     return ready && points.get(id)?.available === true;
+  }
+  function selectRecoveryStart(id) {
+    mapStart = canChoose(id) ? points.get(id) : null;
+    map.clearStart();
+    if (mapStart?.floor === mapFloor) map.markStart(mapStart.source_id);
+    lostStatus.textContent = mapStart
+      ? `Откуда: ${pointLabel(mapStart)}.`
+      : "Выберите помещение из списка или на карте.";
+    controls();
+  }
+  function searchRecoveryPoints() {
+    const query = normalizeRoomQuery(lostSearch.value);
+    lostResults.replaceChildren(new Option("Выберите помещение", ""));
+    if (query) {
+      const exact = [], partial = [];
+      for (const point of points.values()) {
+        if (!point.available) continue;
+        const number = normalizeRoomQuery(String(point.number ?? ""));
+        const title = normalizeRoomQuery(point.title ?? "");
+        if (number === query || title === query) exact.push(point);
+        else if (number.includes(query) || title.includes(query)) partial.push(point);
+      }
+      for (const point of [...exact, ...partial])
+        lostResults.append(new Option(pointLabel(point), point.id));
+    }
+    lostResults.value = "";
+    lostResults.hidden = lostResults.options.length <= 1;
+    $("lost-results-label").hidden = lostResults.hidden;
+    selectRecoveryStart("");
+    if (query && lostResults.hidden)
+      lostStatus.textContent = "Подходящих точек нет. Попробуйте другой запрос или выберите помещение на карте.";
+  }
+  function closeRecovery() {
+    mode = null;
+    mapStart = null;
+    map.clearStart();
+    controls();
   }
   function draftChanged() {
     mode = null;
@@ -210,10 +268,11 @@ export async function setupRoutes({
     overview.show(data);
   }
   async function build() {
-    if (!ready || !from.value || !to.value) return;
+    if (!ready || building || mode === "recover" || !from.value || !to.value) return;
     const version = ++generation,
       start = from.value,
       end = to.value;
+    const request = { from: start, to: end, mode: preference.value };
     const startName = from.selectedOptions[0].textContent,
       endName = to.selectedOptions[0].textContent;
     building = true;
@@ -221,20 +280,21 @@ export async function setupRoutes({
     status.textContent = "Расчёт маршрута…";
     try {
       const data = await get(
-        `/api/routes/preview?${new URLSearchParams({ from: start, to: end, mode: preference.value })}`,
+        `/api/routes/preview?${new URLSearchParams(request)}`,
       );
       if (version !== generation) return;
       mode = null;
       mapStart = null;
       map.clearStart();
       instructions(data);
+      routeRequest = request;
       status.textContent =
         data.status === "already_there"
           ? "Начало и конец совпадают."
           : `${startName} → ${endName}.` +
             (data.segments.some(isOutdoor) ? " Часть пути проходит по улице." : "");
       pickStatus.textContent =
-        "Маршрут построен. Нажатия на объекты его не изменяют. Новый выбор — после «Сбросить».";
+        "Маршрут построен. Если вы сбились с пути, нажмите «Я потерялся».";
     } catch (error) {
       if (version === generation) {
         status.textContent =
@@ -255,6 +315,7 @@ export async function setupRoutes({
     ++generation;
     ++stepGeneration;
     route = null;
+    routeRequest = null;
     building = false;
     mode = null;
     mapStart = null;
@@ -276,8 +337,13 @@ export async function setupRoutes({
     if (!mode) return false;
     if (building) return true;
     if (!canChoose(id)) {
-      pickStatus.textContent =
+      (mode === "recover" ? lostStatus : pickStatus).textContent =
         "Для этого объекта нет точки маршрута. Выберите помещение.";
+      return true;
+    }
+    if (mode === "recover") {
+      lostResults.value = id;
+      selectRecoveryStart(id);
       return true;
     }
     const room = points.get(id);
@@ -353,7 +419,38 @@ export async function setupRoutes({
   $("next-step").addEventListener("click", () => showStep(activeStep + 1));
   $("route-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    build();
+    return build();
+  });
+  lostButton.addEventListener("click", () => {
+    if (!ready || building) return;
+    browse();
+    mode = "recover";
+    lostSearch.value = "";
+    searchRecoveryPoints();
+    lostSearch.focus();
+  });
+  lostSearch.addEventListener("input", searchRecoveryPoints);
+  lostResults.addEventListener("change", () => selectRecoveryStart(lostResults.value));
+  $("lost-map").addEventListener("click", () => {
+    browse();
+    lostStatus.textContent = "Нажмите на помещение рядом с вами. При необходимости переключите этаж.";
+    $("map-host").focus();
+  });
+  $("lost-cancel").addEventListener("click", () => {
+    closeRecovery();
+    lostButton.focus();
+  });
+  lostConfirm.addEventListener("click", () => {
+    if (mode !== "recover" || !mapStart || building) return;
+    from.value = mapStart.id;
+    if (routeRequest) {
+      to.value = routeRequest.to;
+      preference.value = mapPreference.value = routeRequest.mode;
+    }
+    closeRecovery();
+    lostButton.focus();
+    if (to.value) return build();
+    status.textContent = "Новое начало установлено. Выберите, куда идти.";
   });
   pick.addEventListener("click", () => {
     if (route || !ready || building) return;
@@ -380,10 +477,7 @@ export async function setupRoutes({
     points = new Map(groups.flat().map((p) => [p.id, p]));
     for (const point of points.values()) {
       for (const select of [from, to]) {
-        const option = new Option(
-          `${point.number ? `11-${point.number}` : point.title} · ${point.floor} этаж · ${wingTitle(point.wing)}`,
-          point.id,
-        );
+        const option = new Option(pointLabel(point), point.id);
         option.disabled = !point.available;
         select.append(option);
       }

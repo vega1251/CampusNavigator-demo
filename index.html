@@ -91,6 +91,9 @@
             </button>
             <button id="map-clear-route" type="button">Сброс</button>
           </div>
+          <button id="lost-start" type="button" aria-controls="lost-panel" aria-expanded="false" disabled>
+            Я потерялся
+          </button>
         </div>
         <div id="map-route-options" hidden>
           <label for="map-route-mode">Вариант маршрута</label>
@@ -103,6 +106,18 @@
         <p id="map-pick-status" role="status">
           Нажмите «Выбрать маршрут», затем начало А и конец Б на карте.
         </p>
+        <section id="lost-panel" aria-label="Новое начало маршрута" hidden>
+          <label for="lost-search">Номер или название помещения рядом с вами</label>
+          <input id="lost-search" type="search" maxlength="150" />
+          <label id="lost-results-label" for="lost-results" hidden>Найденные помещения</label>
+          <select id="lost-results" hidden></select>
+          <p id="lost-status" role="status"></p>
+          <div class="route-actions">
+            <button id="lost-map" type="button">Выбрать на карте</button>
+            <button id="lost-confirm" type="button" disabled>Установить начало</button>
+            <button id="lost-cancel" type="button">Отмена</button>
+          </div>
+        </section>
         <div
           id="route-view-controls"
           class="route-view-controls"
@@ -122,7 +137,7 @@
           aria-label="Все участки маршрута"
           hidden
         ></section>
-        <div id="map-host" aria-label="Интерактивная карта этажа"></div>
+        <div id="map-host" aria-label="Интерактивная карта этажа" tabindex="-1"></div>
         <div id="map-controls" class="map-controls">
           <button id="zoom-in" aria-label="Приблизить">+</button
           ><button id="zoom-out" aria-label="Отдалить">−</button
