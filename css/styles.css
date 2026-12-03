@@ -9,28 +9,6 @@
   font-synthesis: none;
 }
 
-#route-panel {
-  margin-top: 18px;
-  border-top: 1px solid #dce5ed;
-  padding-top: 16px;
-}
-#route-panel summary {
-  cursor: pointer;
-  color: #174d67;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.5;
-}
-#route-form {
-  display: grid;
-  gap: 8px;
-  margin-top: 14px;
-}
-#route-form select {
-  width: 100%;
-  min-width: 0;
-  font-size: 13px;
-}
 .overview-outdoor {
   color: #086e79;
   font-weight: 650;
@@ -57,11 +35,6 @@
   color: #174d67;
   font: inherit;
   font-size: 12px;
-}
-#build-route {
-  background: #17617e;
-  color: white;
-  border-color: #17617e;
 }
 .route-actions button:disabled {
   opacity: 0.55;
@@ -109,9 +82,10 @@
 }
 #route-status {
   color: #52697c;
+  margin: 8px 22px;
 }
-aside:has(#route-panel[open]) #results {
-  max-height: 22dvh;
+#route-steps {
+  padding: 0 22px 12px;
 }
 * {
   box-sizing: border-box;
@@ -221,6 +195,9 @@ select:focus-visible {
   display: block;
   margin-top: 12px;
 }
+.quick-count {
+  margin: 4px 0 0;
+}
 .quick-results {
   list-style: none;
   padding: 0;
@@ -297,6 +274,11 @@ select {
   background: white;
   color: inherit;
   font: inherit;
+}
+#map-canvas {
+  position: relative;
+  flex: 1;
+  display: flex;
 }
 #map-host {
   flex: 1;
@@ -525,7 +507,7 @@ select {
 .map-controls {
   position: absolute;
   right: 18px;
-  bottom: 58px;
+  bottom: 16px;
   display: flex;
   gap: 5px;
   box-shadow: 0 3px 14px #15324b15;

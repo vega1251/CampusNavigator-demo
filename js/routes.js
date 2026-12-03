@@ -11,16 +11,11 @@ export async function setupRoutes({
   map,
   showFloor,
   initialFloor = 1,
-  initialRoomId = null,
   initialStartId = null,
 }) {
   const $ = (id) => document.getElementById(id);
-  const from = $("route-from"),
-    to = $("route-to"),
-    preference = $("route-mode"),
-    mapPreference = $("map-route-mode"),
-    floor = $("route-floor"),
-    wing = $("route-wing");
+  const from = { value: "" }, to = { value: "" };
+  const preference = $("map-route-mode");
   const status = $("route-status"),
     pick = $("map-pick-route"),
     pickStatus = $("map-pick-status");
@@ -32,32 +27,39 @@ export async function setupRoutes({
     lostConfirm = $("lost-confirm");
   const wingTitle = (value) =>
     value === "lab" ? "Лабораторная часть" : "Основная часть";
+  const pointName = (point) => point.number
+    ? `11-${point.number}${point.title ? ` — ${point.title}` : ""}`
+    : point.title || point.kind || "Помещение";
   const pointLabel = (point) =>
-    `${point.number ? `11-${point.number}` : point.title} · ${point.floor} этаж · ${wingTitle(point.wing)}`;
+    `${pointName(point)} · ${point.floor} этаж · ${wingTitle(point.wing)}`;
   const quickStatus = $("quick-status");
   const quickFields = [
-    { select: to, input: $("quick-to"), results: $("quick-to-results") },
-    { select: from, input: $("quick-from"), results: $("quick-from-results") },
+    { select: to, input: $("quick-to"), results: $("quick-to-results"), count: $("quick-to-count") },
+    { select: from, input: $("quick-from"), results: $("quick-from-results"), count: $("quick-from-count") },
   ];
   function syncQuickFields() {
-    for (const { select, input, results } of quickFields) {
+    for (const { select, input, results, count } of quickFields) {
       const point = points.get(select.value);
       input.value = point ? pointLabel(point) : "";
       results.replaceChildren();
       results.hidden = true;
+      count.hidden = true;
+      count.textContent = "";
     }
     quickStatus.textContent = "";
   }
   function matchingPoints(value) {
     const query = normalizeRoomQuery(value);
     if (!query) return [];
+    const words = query.split(/\s+/);
     const exact = [], partial = [];
     for (const point of points.values()) {
-      if (!point.available) continue;
+      if (!point.available || point.kind === "Лестница") continue;
       const number = normalizeRoomQuery(String(point.number ?? ""));
       const title = normalizeRoomQuery(point.title ?? "");
       if (number === query || title === query) exact.push(point);
-      else if (number.includes(query) || title.includes(query)) partial.push(point);
+      else if (words.every((word) => number.includes(word) || title.includes(word)))
+        partial.push(point);
     }
     return [...exact, ...partial];
   }
@@ -71,8 +73,7 @@ export async function setupRoutes({
     $("reset").textContent = value === "combined" ? "Весь план" : "Весь этаж";
     controls();
   }
-  let areas = [],
-    points = new Map(),
+  let points = new Map(),
     ready = false,
     route = null,
     routeRequest = null,
@@ -91,8 +92,7 @@ export async function setupRoutes({
     $("quick-show-route").hidden = !route;
     $("route-view-controls").hidden = !route;
     $("route-overview").hidden = !whole;
-    $("map-host").hidden = whole;
-    $("map-controls").hidden = whole;
+    $("map-canvas").hidden = whole;
     $("map-status").hidden = whole;
     $("route-steps").hidden = !route || whole;
     $("view-overview").setAttribute("aria-pressed", String(whole));
@@ -113,10 +113,7 @@ export async function setupRoutes({
   }
   function controls() {
     const recovering = mode === "recover";
-    $("build-route").disabled = !ready || building || recovering;
-    preference.disabled = !ready || building;
-    mapPreference.disabled = preference.disabled;
-    $("map-route-options").hidden = !mode || recovering;
+    preference.disabled = !ready || building || recovering;
     pick.disabled = !ready || building || !!route || recovering;
     $("map-territory").disabled = !ready || building;
     pick.setAttribute("aria-pressed", String(!!mode && !recovering));
@@ -129,18 +126,6 @@ export async function setupRoutes({
     lostConfirm.textContent = (routeRequest?.to || to.value)
       ? "Перестроить маршрут"
       : "Установить начало";
-  }
-  function fillWings(value, preferred = wing.value) {
-    floor.value = String(value);
-    wing.replaceChildren();
-    for (const area of areas
-      .filter((a) => a.floor === Number(value))
-      .sort((a, b) => a.wing.localeCompare(b.wing))
-      .reverse()) {
-      wing.append(new Option(wingTitle(area.wing), area.wing));
-    }
-    if ([...wing.options].some((o) => o.value === preferred))
-      wing.value = preferred;
   }
   function canChoose(id) {
     return ready && points.get(id)?.available === true;
@@ -180,9 +165,7 @@ export async function setupRoutes({
     ++generation;
     building = false;
     controls();
-    status.textContent = route
-      ? "Построенный маршрут сохранён. Для новых точек нажмите «Показать маршрут»; для удаления — «Сбросить»."
-      : "Выберите точки и нажмите «Показать маршрут» или выберите их прямо на карте.";
+    status.textContent = "Выберите начало и конец маршрута.";
   }
   function renderFloor(value, { focus = false, segmentIndex = null } = {}) {
     map.clearRoute();
@@ -218,7 +201,6 @@ export async function setupRoutes({
     mapFloor = value;
     returnFloor = value;
     setEnvironment(value === 1 ? "combined" : "indoor");
-    fillWings(value);
     renderFloor(value);
   }
   async function showStep(index) {
@@ -255,7 +237,6 @@ export async function setupRoutes({
         setEnvironment(segmentEnvironment(segment));
       } else if (version !== stepGeneration) return;
       if (route === current && activeStep === index) {
-        fillWings(segment.floor, segment.wings[0]);
         if (isOutdoor(segment))
           $("map-status").textContent = "Первый этаж и территория · уличный участок на общем плане.";
         renderFloor(segment.floor, {
@@ -293,8 +274,8 @@ export async function setupRoutes({
       start = from.value,
       end = to.value;
     const request = { from: start, to: end, mode: preference.value };
-    const startName = from.selectedOptions[0].textContent,
-      endName = to.selectedOptions[0].textContent;
+    const startName = pointName(points.get(start)),
+      endName = pointName(points.get(end));
     building = true;
     controls();
     status.textContent = "Расчёт маршрута…";
@@ -391,31 +372,26 @@ export async function setupRoutes({
     }
     return true;
   }
-  async function setFloor(value, preferredWing = wing.value) {
-    fillWings(value, preferredWing);
-    return ready;
-  }
   async function setRoom(room) {
     if (stepLoading) await showFloor(room.floor);
     if (route) browse();
-    const area = areas.find((a) => a.room_ids.includes(room.id));
-    return setFloor(room.floor, area?.wing || wing.value);
   }
   async function chooseEndpoint(room, endpoint) {
     if (!canChoose(room.id)) return;
     (endpoint === "from" ? from : to).value = room.id;
     draftChanged();
+    return build();
   }
   for (const field of quickFields) {
-    const { select, input, results } = field;
+    const { select, input, results, count } = field;
     input.addEventListener("focus", () => input.select());
     input.addEventListener("input", () => {
       const matches = matchingPoints(input.value);
       results.replaceChildren();
       results.hidden = matches.length === 0;
-      quickStatus.textContent = input.value.trim() && !matches.length
-        ? "Подходящих точек нет. Попробуйте другой номер или название."
-        : "";
+      count.hidden = !input.value.trim();
+      count.textContent = count.hidden ? "" : `Найдено: ${matches.length}`;
+      quickStatus.textContent = "";
       for (const point of matches) {
         const item = document.createElement("li");
         const button = document.createElement("button");
@@ -440,19 +416,9 @@ export async function setupRoutes({
       }
     });
   }
-  from.addEventListener("change", draftChanged);
-  to.addEventListener("change", draftChanged);
-  preference.addEventListener("change", () => { mapPreference.value = preference.value; });
-  mapPreference.addEventListener("change", () => { preference.value = mapPreference.value; });
-  floor.addEventListener("change", async () => {
-    browse();
-    try {
-      await showFloor(Number(floor.value));
-    } catch (error) {
-      status.textContent = error.message;
-    }
+  preference.addEventListener("change", () => {
+    if (!mode) return build();
   });
-  $("clear-route").addEventListener("click", clear);
   $("map-territory").addEventListener("click", async () => {
     browse();
     const version = ++stepGeneration;
@@ -479,10 +445,6 @@ export async function setupRoutes({
   $("view-steps").addEventListener("click", () => showStep(activeStep));
   $("previous-step").addEventListener("click", () => showStep(activeStep - 1));
   $("next-step").addEventListener("click", () => showStep(activeStep + 1));
-  $("route-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    return build();
-  });
   lostButton.addEventListener("click", () => {
     if (!ready || building) return;
     browse();
@@ -507,7 +469,7 @@ export async function setupRoutes({
     from.value = mapStart.id;
     if (routeRequest) {
       to.value = routeRequest.to;
-      preference.value = mapPreference.value = routeRequest.mode;
+      preference.value = routeRequest.mode;
     }
     closeRecovery();
     syncQuickFields();
@@ -518,7 +480,6 @@ export async function setupRoutes({
   pick.addEventListener("click", () => {
     if (route || !ready || building) return;
     mode = mode ? null : "from";
-    mapPreference.value = preference.value;
     mapStart = null;
     map.clearStart();
     pickStatus.textContent = mode
@@ -527,32 +488,15 @@ export async function setupRoutes({
     controls();
   });
   try {
-    areas = await get("/api/navigation/areas");
-    for (const value of [...new Set(areas.map((a) => a.floor))].sort(
-      (a, b) => a - b,
-    ))
-      floor.append(new Option(`${value} этаж`, value));
+    const areas = await get("/api/navigation/areas");
     const groups = await Promise.all(
       areas.map((a) =>
         get(`/api/route-points?floor=${a.floor}&wing=${a.wing}`),
       ),
     );
     points = new Map(groups.flat().map((p) => [p.id, p]));
-    for (const point of points.values()) {
-      for (const select of [from, to]) {
-        const option = new Option(pointLabel(point), point.id);
-        option.disabled = !point.available;
-        select.append(option);
-      }
-    }
     ready = true;
     setEnvironment(initialFloor === 1 ? "combined" : "indoor");
-    from.disabled = to.disabled = floor.disabled = wing.disabled = false;
-    const area = areas.find((a) => a.room_ids.includes(initialRoomId));
-    fillWings(
-      initialFloor,
-      area?.wing || new URLSearchParams(location.search).get("wing") || "main",
-    );
     clear();
     if (initialStartId !== null) {
       if (canChoose(initialStartId)) {
@@ -571,7 +515,6 @@ export async function setupRoutes({
   }
   return {
     clear,
-    setFloor,
     setRoom,
     canChoose,
     chooseEndpoint,

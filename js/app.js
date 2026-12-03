@@ -51,7 +51,8 @@ async function updateSearch() {
   const params = new URLSearchParams({ q, limit: "400" });
   if (!q) params.set("floor", currentFloor);
   try {
-    const rooms = await get(`/api/rooms?${params}`);
+    const rooms = (await get(`/api/rooms?${params}`))
+      .filter((room) => room.kind !== "Лестница");
     if (version !== searchVersion) return;
     $("results").replaceChildren();
     $("results-status").textContent = rooms.length
@@ -191,7 +192,6 @@ floorSelect.addEventListener("change", async () => {
   try {
     if (await showFloor(Number(floorSelect.value))) {
       await updateSearch();
-      if (routes) await routes.setFloor(currentFloor);
     }
   } catch (error) {
     $("map-status").textContent = error.message;
@@ -225,7 +225,6 @@ async function init() {
       map,
       showFloor,
       initialFloor: currentFloor,
-      initialRoomId: selectedId,
       initialStartId: start,
     });
     if (selectedId) await selectRoom(selectedId);

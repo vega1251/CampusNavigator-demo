@@ -18,9 +18,11 @@
         <section id="quick-route" aria-label="Быстрый маршрут">
           <label for="quick-to">Куда вам нужно?</label>
           <input id="quick-to" type="search" placeholder="Например, 225л или столовая" autocomplete="off" disabled />
+          <p id="quick-to-count" class="quick-count muted" role="status" hidden></p>
           <ul id="quick-to-results" class="quick-results" aria-label="Пункты назначения" hidden></ul>
           <label for="quick-from">Какая аудитория рядом с вами?</label>
           <input id="quick-from" type="search" placeholder="Например, 136 или вестибюль" autocomplete="off" disabled />
+          <p id="quick-from-count" class="quick-count muted" role="status" hidden></p>
           <ul id="quick-from-results" class="quick-results" aria-label="Точки старта" hidden></ul>
           <p id="quick-status" class="muted" role="status"></p>
           <a id="quick-show-route" href="#route-map" hidden>Перейти к маршруту</a>
@@ -47,45 +49,6 @@
           hidden
         ></section>
         </details>
-        <details id="route-panel" open>
-          <summary>Маршрут по корпусу</summary>
-          <form id="route-form">
-            <label for="route-floor">Просмотр этажа</label>
-            <select id="route-floor" disabled></select>
-            <label for="route-wing">Часть корпуса</label>
-            <select id="route-wing" disabled></select>
-            <label for="route-from">Откуда</label>
-            <select id="route-from" required disabled>
-              <option value="">Выберите помещение</option>
-            </select>
-            <label for="route-to">Куда</label>
-            <select id="route-to" required disabled>
-              <option value="">Выберите помещение</option>
-            </select>
-            <label for="route-mode">Вариант маршрута</label>
-            <select id="route-mode" aria-describedby="route-mode-hint">
-              <option value="standard">Обычный</option>
-              <option value="prefer_indoor">По возможности внутри</option>
-            </select>
-            <small id="route-mode-hint" class="muted">«По возможности внутри» — если не хочется идти по улице.</small>
-            <div class="route-actions">
-              <button id="build-route" type="submit" disabled>
-                Показать маршрут
-              </button>
-              <button id="clear-route" type="button">Сбросить</button>
-            </div>
-          </form>
-          <p id="route-status" role="status">Загрузка точек…</p>
-          <section id="route-steps" aria-label="Пошаговые инструкции" hidden>
-            <p id="step-counter" role="status"></p>
-            <ol id="step-list"></ol>
-            <div class="route-actions">
-              <button id="previous-step" type="button">Назад</button>
-              <button id="next-step" type="button">Далее</button>
-            </div>
-            <p class="muted">Переключайте шаги вручную по мере движения.</p>
-          </section>
-        </details>
       </aside>
       <section id="route-map" class="map-panel" aria-label="Карта корпуса">
         <div class="toolbar">
@@ -108,14 +71,14 @@
             Я потерялся
           </button>
         </div>
-        <div id="map-route-options" hidden>
+        <div id="map-route-options">
           <label for="map-route-mode">Вариант маршрута</label>
-          <select id="map-route-mode" aria-describedby="map-route-mode-hint">
+          <select id="map-route-mode" disabled>
             <option value="standard">Обычный</option>
             <option value="prefer_indoor">По возможности внутри</option>
           </select>
-          <small id="map-route-mode-hint" class="muted">«По возможности внутри» — если не хочется идти по улице.</small>
         </div>
+        <p id="route-status" role="status">Загрузка точек…</p>
         <p id="map-pick-status" role="status">
           Нажмите «Выбрать маршрут», затем начало А и конец Б на карте.
         </p>
@@ -150,13 +113,23 @@
           aria-label="Все участки маршрута"
           hidden
         ></section>
-        <div id="map-host" aria-label="Интерактивная карта этажа" tabindex="-1"></div>
-        <div id="map-controls" class="map-controls">
-          <button id="zoom-in" aria-label="Приблизить">+</button
-          ><button id="zoom-out" aria-label="Отдалить">−</button
-          ><button id="reset">Весь этаж</button>
+        <div id="map-canvas">
+          <div id="map-host" aria-label="Интерактивная карта этажа" tabindex="-1"></div>
+          <div id="map-controls" class="map-controls">
+            <button id="zoom-in" aria-label="Приблизить">+</button
+            ><button id="zoom-out" aria-label="Отдалить">−</button
+            ><button id="reset">Весь этаж</button>
+          </div>
         </div>
         <p id="map-status" role="status">Загрузка карты…</p>
+        <section id="route-steps" aria-label="Пошаговые инструкции" hidden>
+          <p id="step-counter" role="status"></p>
+          <ol id="step-list"></ol>
+          <div class="route-actions">
+            <button id="previous-step" type="button">Назад</button>
+            <button id="next-step" type="button">Далее</button>
+          </div>
+        </section>
       </section>
     </main>
     <footer>Campus Navigator · Карты, поиск и маршруты</footer>
