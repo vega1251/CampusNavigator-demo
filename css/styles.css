@@ -217,6 +217,20 @@ select:focus-visible {
 #results li + li {
   border-top: 1px solid #e8edf1;
 }
+#quick-route label:not(:first-child) {
+  display: block;
+  margin-top: 12px;
+}
+.quick-results {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  max-height: 15rem;
+  overflow: auto;
+}
+#quick-status:empty {
+  display: none;
+}
 .room-button {
   border: 0;
   text-align: left;

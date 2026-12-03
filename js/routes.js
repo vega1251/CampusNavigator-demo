@@ -34,6 +34,33 @@ export async function setupRoutes({
     value === "lab" ? "Лабораторная часть" : "Основная часть";
   const pointLabel = (point) =>
     `${point.number ? `11-${point.number}` : point.title} · ${point.floor} этаж · ${wingTitle(point.wing)}`;
+  const quickStatus = $("quick-status");
+  const quickFields = [
+    { select: to, input: $("quick-to"), results: $("quick-to-results") },
+    { select: from, input: $("quick-from"), results: $("quick-from-results") },
+  ];
+  function syncQuickFields() {
+    for (const { select, input, results } of quickFields) {
+      const point = points.get(select.value);
+      input.value = point ? pointLabel(point) : "";
+      results.replaceChildren();
+      results.hidden = true;
+    }
+    quickStatus.textContent = "";
+  }
+  function matchingPoints(value) {
+    const query = normalizeRoomQuery(value);
+    if (!query) return [];
+    const exact = [], partial = [];
+    for (const point of points.values()) {
+      if (!point.available) continue;
+      const number = normalizeRoomQuery(String(point.number ?? ""));
+      const title = normalizeRoomQuery(point.title ?? "");
+      if (number === query || title === query) exact.push(point);
+      else if (number.includes(query) || title.includes(query)) partial.push(point);
+    }
+    return [...exact, ...partial];
+  }
   const isOutdoor = (segment) => segment.environment === "outdoor";
   let mapEnvironment = initialFloor === 1 ? "combined" : "indoor";
   let returnFloor = initialFloor;
@@ -61,6 +88,7 @@ export async function setupRoutes({
   const overview = new RouteOverview($("route-overview"));
   function applyView() {
     const whole = !!route && view === "overview";
+    $("quick-show-route").hidden = !route;
     $("route-view-controls").hidden = !route;
     $("route-overview").hidden = !whole;
     $("map-host").hidden = whole;
@@ -96,6 +124,7 @@ export async function setupRoutes({
     lostButton.disabled = !ready || building || recovering;
     lostButton.setAttribute("aria-expanded", String(recovering));
     lostPanel.hidden = !recovering;
+    for (const { input } of quickFields) input.disabled = !ready || recovering;
     lostConfirm.disabled = !recovering || !mapStart || building;
     lostConfirm.textContent = (routeRequest?.to || to.value)
       ? "Перестроить маршрут"
@@ -128,18 +157,8 @@ export async function setupRoutes({
   function searchRecoveryPoints() {
     const query = normalizeRoomQuery(lostSearch.value);
     lostResults.replaceChildren(new Option("Выберите помещение", ""));
-    if (query) {
-      const exact = [], partial = [];
-      for (const point of points.values()) {
-        if (!point.available) continue;
-        const number = normalizeRoomQuery(String(point.number ?? ""));
-        const title = normalizeRoomQuery(point.title ?? "");
-        if (number === query || title === query) exact.push(point);
-        else if (number.includes(query) || title.includes(query)) partial.push(point);
-      }
-      for (const point of [...exact, ...partial])
-        lostResults.append(new Option(pointLabel(point), point.id));
-    }
+    for (const point of matchingPoints(lostSearch.value))
+      lostResults.append(new Option(pointLabel(point), point.id));
     lostResults.value = "";
     lostResults.hidden = lostResults.options.length <= 1;
     $("lost-results-label").hidden = lostResults.hidden;
@@ -154,6 +173,7 @@ export async function setupRoutes({
     controls();
   }
   function draftChanged() {
+    syncQuickFields();
     mode = null;
     mapStart = null;
     map.clearStart();
@@ -278,6 +298,7 @@ export async function setupRoutes({
     building = true;
     controls();
     status.textContent = "Расчёт маршрута…";
+    quickStatus.textContent = status.textContent;
     try {
       const data = await get(
         `/api/routes/preview?${new URLSearchParams(request)}`,
@@ -295,10 +316,14 @@ export async function setupRoutes({
             (data.segments.some(isOutdoor) ? " Часть пути проходит по улице." : "");
       pickStatus.textContent =
         "Маршрут построен. Если вы сбились с пути, нажмите «Я потерялся».";
+      quickStatus.textContent = data.status === "already_there"
+        ? status.textContent
+        : "Маршрут построен.";
     } catch (error) {
       if (version === generation) {
         status.textContent =
           error.message + (route ? " Прежний маршрут сохранён." : "");
+        quickStatus.textContent = status.textContent;
         pickStatus.textContent =
           "Не удалось построить маршрут. Можно повторить выбор.";
       }
@@ -320,6 +345,7 @@ export async function setupRoutes({
     mode = null;
     mapStart = null;
     from.value = to.value = "";
+    syncQuickFields();
     map.clearRoute();
     map.clearStart();
     overview.clear();
@@ -350,6 +376,7 @@ export async function setupRoutes({
     if (mode === "from") {
       from.value = id;
       to.value = "";
+      syncQuickFields();
       mapStart = room;
       mode = "to";
       map.markStart(room.source_id);
@@ -358,6 +385,7 @@ export async function setupRoutes({
     } else {
       to.value = id;
       mode = null;
+      syncQuickFields();
       controls();
       build();
     }
@@ -377,6 +405,40 @@ export async function setupRoutes({
     if (!canChoose(room.id)) return;
     (endpoint === "from" ? from : to).value = room.id;
     draftChanged();
+  }
+  for (const field of quickFields) {
+    const { select, input, results } = field;
+    input.addEventListener("focus", () => input.select());
+    input.addEventListener("input", () => {
+      const matches = matchingPoints(input.value);
+      results.replaceChildren();
+      results.hidden = matches.length === 0;
+      quickStatus.textContent = input.value.trim() && !matches.length
+        ? "Подходящих точек нет. Попробуйте другой номер или название."
+        : "";
+      for (const point of matches) {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "room-button";
+        button.textContent = pointLabel(point);
+        button.addEventListener("click", () => {
+          select.value = point.id;
+          draftChanged();
+          const missing = quickFields.find(({ select }) => !select.value);
+          if (!missing) {
+            input.focus();
+            return build();
+          }
+          quickStatus.textContent = missing.select === from
+            ? "Выберите помещение рядом с вами."
+            : "Выберите, куда идти.";
+          missing.input.focus();
+        });
+        item.append(button);
+        results.append(item);
+      }
+    });
   }
   from.addEventListener("change", draftChanged);
   to.addEventListener("change", draftChanged);
@@ -448,6 +510,7 @@ export async function setupRoutes({
       preference.value = mapPreference.value = routeRequest.mode;
     }
     closeRecovery();
+    syncQuickFields();
     lostButton.focus();
     if (to.value) return build();
     status.textContent = "Новое начало установлено. Выберите, куда идти.";
@@ -494,9 +557,12 @@ export async function setupRoutes({
     if (initialStartId !== null) {
       if (canChoose(initialStartId)) {
         from.value = initialStartId;
-        status.textContent = "Начальная точка из QR-ссылки установлена. Выберите, куда идти, и нажмите «Показать маршрут».";
+        syncQuickFields();
+        status.textContent = "Начальная точка из QR-ссылки установлена. Выберите, куда идти.";
+        quickStatus.textContent = status.textContent;
       } else {
         status.textContent = "Начальная точка из QR-ссылки не найдена или недоступна для маршрута. Выберите начало вручную.";
+        quickStatus.textContent = status.textContent;
       }
     }
   } catch (error) {

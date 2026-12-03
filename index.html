@@ -15,6 +15,18 @@
     </header>
     <main>
       <aside aria-label="Поиск помещений">
+        <section id="quick-route" aria-label="Быстрый маршрут">
+          <label for="quick-to">Куда вам нужно?</label>
+          <input id="quick-to" type="search" placeholder="Например, 225л или столовая" autocomplete="off" disabled />
+          <ul id="quick-to-results" class="quick-results" aria-label="Пункты назначения" hidden></ul>
+          <label for="quick-from">Какая аудитория рядом с вами?</label>
+          <input id="quick-from" type="search" placeholder="Например, 136 или вестибюль" autocomplete="off" disabled />
+          <ul id="quick-from-results" class="quick-results" aria-label="Точки старта" hidden></ul>
+          <p id="quick-status" class="muted" role="status"></p>
+          <a id="quick-show-route" href="#route-map" hidden>Перейти к маршруту</a>
+        </section>
+        <details>
+          <summary>Посмотреть помещение на карте</summary>
         <h1>Найдите нужную аудиторию</h1>
         <p class="intro">Основная и лабораторная части корпуса</p>
         <label for="search">Номер или название помещения</label>
@@ -34,6 +46,7 @@
           aria-label="Выбранное помещение"
           hidden
         ></section>
+        </details>
         <details id="route-panel" open>
           <summary>Маршрут по корпусу</summary>
           <form id="route-form">
@@ -74,7 +87,7 @@
           </section>
         </details>
       </aside>
-      <section class="map-panel" aria-label="Карта корпуса">
+      <section id="route-map" class="map-panel" aria-label="Карта корпуса">
         <div class="toolbar">
           <label for="floor">Этаж</label
           ><select id="floor" disabled></select
