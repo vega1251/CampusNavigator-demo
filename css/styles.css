@@ -513,6 +513,20 @@ select {
   stroke-width: 7px;
   outline: none;
 }
+.qr-map-marker > circle {
+  fill: #17617e;
+  stroke: white;
+  stroke-width: 3px;
+}
+.qr-map-marker > path {
+  fill: white;
+  stroke: none;
+  pointer-events: none;
+}
+#map-host .qr-map-marker:is(:hover, :focus-visible, .selected) > circle {
+  stroke: #f2b449;
+  stroke-width: 5px;
+}
 .map-controls {
   position: absolute;
   right: 18px;

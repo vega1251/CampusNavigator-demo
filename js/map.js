@@ -95,6 +95,41 @@ function addBuildingLabels(svg, url) {
   svg.append(group);
 }
 
+// Смещения значков по утверждённому превью, в единицах схемы.
+const qrMarkerOffsets = {
+  "qr-benches-door": [79, 15],
+  "qr-lab-232": [-31, 45],
+  "qr-military-centre": [59, 15],
+};
+
+function addQrMarkers(svg) {
+  for (const point of svg.querySelectorAll('path.auditorium[id^="qr-"], path#local-lobby')) {
+    const { x, y, width, height } = point.getBBox();
+    const [dx, dy] = qrMarkerOffsets[point.id] ?? [0, 0];
+    const lobby = point.id === "local-lobby";
+    const markerX = lobby ? x + width - 9 : x + width / 2 + dx;
+    const markerY = lobby ? y + 73 : y + height / 2 + dy;
+    const marker = document.createElementNS(NS, "g");
+    if (lobby) marker.setAttribute("data-room-id", point.id);
+    else marker.id = point.id;
+    marker.setAttribute("class", "auditorium qr-map-marker");
+    marker.setAttribute("transform", `translate(${markerX} ${markerY})`);
+    marker.setAttribute("aria-label", lobby ? "QR вестибюля" : point.getAttribute("aria-label") || "QR-точка");
+
+    const circle = document.createElementNS(NS, "circle");
+    circle.setAttribute("r", "28");
+    const icon = document.createElementNS(NS, "path");
+    icon.setAttribute("d",
+      "M-14-14h11v11h-11z M-11-11h5v5h-5z M3-14h11v11H3z M6-11h5v5H6z " +
+      "M-14 3h11v11h-11z M-11 6h5v5h-5z M3 3h4v4H3z M10 3h4v4h-4z M7 10h7v4H7z");
+    icon.setAttribute("fill-rule", "evenodd");
+    icon.setAttribute("aria-hidden", "true");
+    marker.append(circle, icon);
+    if (!lobby) point.remove();
+    svg.append(marker);
+  }
+}
+
 export class FloorMap {
   constructor(host, onSelect) {
     this.host = host;
@@ -144,6 +179,7 @@ export class FloorMap {
       door.setAttribute("pointer-events", "none");
       svg.append(door);
     }
+    addQrMarkers(svg);
     if (!interactive) return true;
     for (const room of svg.querySelectorAll(".auditorium")) {
       room.setAttribute("tabindex", "0");
@@ -151,7 +187,7 @@ export class FloorMap {
       room.addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          this.onSelect(room.id);
+          this.onSelect(room.getAttribute("data-room-id") || room.id);
         }
       });
     }
@@ -200,7 +236,7 @@ export class FloorMap {
     const finish = (event) => {
       if (event.type === "pointerup" && start && !start.moved) {
         const target = start.target.closest(".auditorium");
-        if (target) this.onSelect(target.id);
+        if (target) this.onSelect(target.getAttribute("data-room-id") || target.id);
       }
       pointers.delete(event.pointerId);
       pinchDistance = null;
@@ -240,6 +276,7 @@ export class FloorMap {
           ? `Лестница ${stair.code}`
           : [room.number, room.title || room.kind].filter(Boolean).join(" · "),
       );
+      if (target.id.startsWith("qr-")) continue;
       const name = stair ? `Лестница ${stair.code}` : (room.title || "").trim();
       // Не угадываем назначение помещений без названия; учебным оставляем номера.
       if (
