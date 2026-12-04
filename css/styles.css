@@ -191,6 +191,9 @@ select:focus-visible {
 #results li + li {
   border-top: 1px solid #e8edf1;
 }
+#quick-route + details {
+  margin-top: 16px;
+}
 #quick-route label:not(:first-child) {
   display: block;
   margin-top: 12px;
@@ -207,6 +210,12 @@ select:focus-visible {
 }
 #quick-status:empty {
   display: none;
+}
+.quick-actions {
+  flex-wrap: wrap;
+}
+.quick-actions:has(> button:not([hidden])) {
+  margin-bottom: 8px;
 }
 .room-button {
   border: 0;
@@ -582,6 +591,10 @@ footer {
   }
   .toolbar {
     padding: 12px;
+    column-gap: 8px;
+  }
+  .map-route-actions {
+    flex-basis: 100%;
   }
   #floor-status {
     font-size: 11px;

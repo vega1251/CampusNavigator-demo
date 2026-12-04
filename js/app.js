@@ -219,6 +219,7 @@ async function init() {
     await updateSearch();
     const params = new URLSearchParams(window.location.search);
     const start = params.get("start");
+    const end = params.get("end");
     const room = start || params.get("room");
     if (room) await selectRoom(room);
     routes = await setupRoutes({
@@ -226,8 +227,10 @@ async function init() {
       showFloor,
       initialFloor: currentFloor,
       initialStartId: start,
+      initialEndId: end,
+      initialMode: params.get("mode"),
     });
-    if (selectedId) await selectRoom(selectedId);
+    if (selectedId && end === null) await selectRoom(selectedId);
   } catch (error) {
     $("map-status").textContent = error.message;
     $("results-status").textContent = "Не удалось загрузить приложение.";

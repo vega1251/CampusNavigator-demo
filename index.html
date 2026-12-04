@@ -25,6 +25,12 @@
           <p id="quick-from-count" class="quick-count muted" role="status" hidden></p>
           <ul id="quick-from-results" class="quick-results" aria-label="Точки старта" hidden></ul>
           <p id="quick-status" class="muted" role="status"></p>
+          <div class="route-actions quick-actions">
+            <button id="quick-last-start" type="button" hidden></button>
+            <button id="quick-swap" type="button" hidden>Поменять местами</button>
+            <button id="quick-share" type="button" hidden>Поделиться маршрутом</button>
+          </div>
+          <input id="quick-share-url" type="url" aria-label="Ссылка на маршрут" readonly hidden />
           <a id="quick-show-route" href="#route-map" hidden>Перейти к маршруту</a>
         </section>
         <details>
@@ -55,6 +61,9 @@
           <label for="floor">Этаж</label
           ><select id="floor" disabled></select
           ><span id="floor-status" class="muted"></span>
+          <button id="lost-start" type="button" aria-controls="lost-panel" aria-expanded="false" disabled>
+            Я потерялся
+          </button>
           <div class="map-route-actions">
             <button id="map-territory" type="button" aria-pressed="false" disabled>Общий план</button>
             <button
@@ -67,9 +76,6 @@
             </button>
             <button id="map-clear-route" type="button">Сброс</button>
           </div>
-          <button id="lost-start" type="button" aria-controls="lost-panel" aria-expanded="false" disabled>
-            Я потерялся
-          </button>
         </div>
         <div id="map-route-options">
           <label for="map-route-mode">Вариант маршрута</label>

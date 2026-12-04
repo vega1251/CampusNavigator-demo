@@ -12,6 +12,8 @@ export async function setupRoutes({
   showFloor,
   initialFloor = 1,
   initialStartId = null,
+  initialEndId = null,
+  initialMode = null,
 }) {
   const $ = (id) => document.getElementById(id);
   const from = { value: "" }, to = { value: "" };
@@ -33,6 +35,13 @@ export async function setupRoutes({
   const pointLabel = (point) =>
     `${pointName(point)} · ${point.floor} этаж · ${wingTitle(point.wing)}`;
   const quickStatus = $("quick-status");
+  const lastStartButton = $("quick-last-start");
+  const swapButton = $("quick-swap");
+  const shareButton = $("quick-share");
+  const shareUrl = $("quick-share-url");
+  const lastStartKey = "campus-navigator:last-start";
+  const startHint = "Выберите соседнюю аудиторию на карте как начало маршрута.";
+  const endHint = "Проверьте номер аудитории или уточните, в каком она крыле.";
   const quickFields = [
     { select: to, input: $("quick-to"), results: $("quick-to-results"), count: $("quick-to-count") },
     { select: from, input: $("quick-from"), results: $("quick-from-results"), count: $("quick-from-count") },
@@ -46,7 +55,10 @@ export async function setupRoutes({
       count.hidden = true;
       count.textContent = "";
     }
-    quickStatus.textContent = "";
+    quickStatus.textContent = !from.value && !to.value
+      ? "Выберите, откуда и куда идти. Маршрут построится сам."
+      : "";
+    shareUrl.hidden = true;
   }
   function matchingPoints(value) {
     const query = normalizeRoomQuery(value);
@@ -77,6 +89,8 @@ export async function setupRoutes({
     ready = false,
     route = null,
     routeRequest = null,
+    lastStart = "",
+    offerLastStart = false,
     activeStep = 0;
   let generation = 0,
     stepGeneration = 0,
@@ -122,6 +136,12 @@ export async function setupRoutes({
     lostButton.setAttribute("aria-expanded", String(recovering));
     lostPanel.hidden = !recovering;
     for (const { input } of quickFields) input.disabled = !ready || recovering;
+    lastStartButton.hidden = !offerLastStart || !lastStart || !!from.value || recovering;
+    swapButton.hidden = !from.value || !to.value || recovering;
+    swapButton.disabled = building;
+    shareButton.hidden = !routeRequest || routeRequest.from !== from.value ||
+      routeRequest.to !== to.value || routeRequest.mode !== preference.value || recovering;
+    shareButton.disabled = building;
     lostConfirm.disabled = !recovering || !mapStart || building;
     lostConfirm.textContent = (routeRequest?.to || to.value)
       ? "Перестроить маршрут"
@@ -130,13 +150,24 @@ export async function setupRoutes({
   function canChoose(id) {
     return ready && points.get(id)?.available === true;
   }
+  function rememberStart(id) {
+    lastStart = id;
+    offerLastStart = false;
+    try {
+      globalThis.localStorage?.setItem(lastStartKey, id);
+    } catch {
+      // Navigation remains available when the browser blocks storage.
+    }
+  }
   function selectRecoveryStart(id) {
     mapStart = canChoose(id) ? points.get(id) : null;
     map.clearStart();
     if (mapStart?.floor === mapFloor) map.markStart(mapStart.source_id);
     lostStatus.textContent = mapStart
       ? `Откуда: ${pointLabel(mapStart)}.`
-      : "Выберите помещение из списка или на карте.";
+      : (routeRequest?.to || to.value)
+        ? "Укажите, где вы сейчас. Пункт назначения сохранится."
+        : "Укажите, где вы сейчас. Выберите помещение из списка или на карте.";
     controls();
   }
   function searchRecoveryPoints() {
@@ -273,10 +304,15 @@ export async function setupRoutes({
     const version = ++generation,
       start = from.value,
       end = to.value;
+    if (!canChoose(start) || !canChoose(end)) {
+      quickStatus.textContent = status.textContent = !canChoose(start) ? startHint : endHint;
+      return;
+    }
     const request = { from: start, to: end, mode: preference.value };
     const startName = pointName(points.get(start)),
       endName = pointName(points.get(end));
     building = true;
+    shareUrl.hidden = true;
     controls();
     status.textContent = "Расчёт маршрута…";
     quickStatus.textContent = status.textContent;
@@ -322,6 +358,7 @@ export async function setupRoutes({
     ++stepGeneration;
     route = null;
     routeRequest = null;
+    offerLastStart = false;
     building = false;
     mode = null;
     mapStart = null;
@@ -356,6 +393,7 @@ export async function setupRoutes({
     const room = points.get(id);
     if (mode === "from") {
       from.value = id;
+      rememberStart(id);
       to.value = "";
       syncQuickFields();
       mapStart = room;
@@ -379,6 +417,7 @@ export async function setupRoutes({
   async function chooseEndpoint(room, endpoint) {
     if (!canChoose(room.id)) return;
     (endpoint === "from" ? from : to).value = room.id;
+    if (endpoint === "from") rememberStart(room.id);
     draftChanged();
     return build();
   }
@@ -391,7 +430,9 @@ export async function setupRoutes({
       results.hidden = matches.length === 0;
       count.hidden = !input.value.trim();
       count.textContent = count.hidden ? "" : `Найдено: ${matches.length}`;
-      quickStatus.textContent = "";
+      quickStatus.textContent = !count.hidden && !matches.length
+        ? (select === from ? startHint : endHint)
+        : "";
       for (const point of matches) {
         const item = document.createElement("li");
         const button = document.createElement("button");
@@ -400,6 +441,7 @@ export async function setupRoutes({
         button.textContent = pointLabel(point);
         button.addEventListener("click", () => {
           select.value = point.id;
+          if (select === from) rememberStart(point.id);
           draftChanged();
           const missing = quickFields.find(({ select }) => !select.value);
           if (!missing) {
@@ -416,6 +458,37 @@ export async function setupRoutes({
       }
     });
   }
+  lastStartButton.addEventListener("click", () => {
+    if (lastStartButton.hidden || !canChoose(lastStart)) return;
+    const result = chooseEndpoint(points.get(lastStart), "from");
+    if (!to.value) $("quick-to").focus();
+    return result;
+  });
+  swapButton.addEventListener("click", () => {
+    if (swapButton.hidden || swapButton.disabled) return;
+    [from.value, to.value] = [to.value, from.value];
+    rememberStart(from.value);
+    draftChanged();
+    return build();
+  });
+  shareButton.addEventListener("click", async () => {
+    if (shareButton.hidden || shareButton.disabled) return;
+    const request = routeRequest;
+    const url = new URL(location.pathname, location.href);
+    url.search = new URLSearchParams({ start: request.from, end: request.to, mode: request.mode });
+    try {
+      await globalThis.navigator.clipboard.writeText(url.href);
+      if (routeRequest === request && !shareButton.hidden)
+        quickStatus.textContent = "Ссылка на маршрут скопирована.";
+    } catch {
+      if (routeRequest !== request || shareButton.hidden) return;
+      shareUrl.value = url.href;
+      shareUrl.hidden = false;
+      shareUrl.focus();
+      shareUrl.select();
+      quickStatus.textContent = "Скопируйте ссылку на маршрут.";
+    }
+  });
   preference.addEventListener("change", () => {
     if (!mode) return build();
   });
@@ -467,6 +540,7 @@ export async function setupRoutes({
   lostConfirm.addEventListener("click", () => {
     if (mode !== "recover" || !mapStart || building) return;
     from.value = mapStart.id;
+    rememberStart(from.value);
     if (routeRequest) {
       to.value = routeRequest.to;
       preference.value = routeRequest.mode;
@@ -498,16 +572,38 @@ export async function setupRoutes({
     ready = true;
     setEnvironment(initialFloor === 1 ? "combined" : "indoor");
     clear();
-    if (initialStartId !== null) {
-      if (canChoose(initialStartId)) {
-        from.value = initialStartId;
-        syncQuickFields();
-        status.textContent = "Начальная точка из QR-ссылки установлена. Выберите, куда идти.";
-        quickStatus.textContent = status.textContent;
+    if (initialStartId !== null || initialEndId !== null) {
+      const validStart = canChoose(initialStartId);
+      const validEnd = canChoose(initialEndId);
+      if (validStart) from.value = initialStartId;
+      if (validEnd) to.value = initialEndId;
+      if (initialMode === "prefer_indoor") preference.value = initialMode;
+      syncQuickFields();
+      controls();
+      if (validStart && validEnd) {
+        await build();
       } else {
-        status.textContent = "Начальная точка из QR-ссылки не найдена или недоступна для маршрута. Выберите начало вручную.";
-        quickStatus.textContent = status.textContent;
+        const messages = [];
+        if (!validStart)
+          messages.push(`Начальная точка из ссылки не найдена или недоступна. ${startHint}`);
+        if (initialEndId !== null && !validEnd)
+          messages.push(`Пункт назначения из ссылки недоступен. ${endHint}`);
+        if (validStart && initialEndId === null)
+          messages.push("Начальная точка установлена по QR. Выберите, куда идти.");
+        quickStatus.textContent = status.textContent = messages.join(" ");
       }
+    } else {
+      try {
+        const saved = globalThis.localStorage?.getItem(lastStartKey);
+        if (canChoose(saved)) {
+          lastStart = saved;
+          offerLastStart = true;
+          lastStartButton.textContent = `Начать отсюда: ${pointName(points.get(saved))}?`;
+        }
+      } catch {
+        // The last start is optional when storage is unavailable.
+      }
+      controls();
     }
   } catch (error) {
     status.textContent = error.message;
