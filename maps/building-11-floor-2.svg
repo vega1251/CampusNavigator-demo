@@ -16,4 +16,7 @@
 <rect x="932" y="4214" width="32" height="10" fill="#F5F5F5" pointer-events="none"/>
 <g id="canteen-second-floor-passage" pointer-events="none"><rect x="932" y="4219.5" width="32" height="55.5" fill="#F5F5F5"/><path d="M932 4219.5V4275M964 4219.5V4275" fill="none" stroke="#1F4B99" stroke-width="3"/><line x1="965" y1="4247" x2="983" y2="4247" stroke="#607c89" stroke-width="1"/><text x="988" y="4252" font-size="14" fill="#315b60">Переход в столовую</text></g><path id="local-canteen" class="auditorium location-marker" d="M932 4275H789.5V4460H1101V4275H964" fill="#ADDFF8" stroke="#1F4B99" stroke-width="3"/>
 <text x="945" y="4340" text-anchor="middle" alignment-baseline="middle" fill="black" pointer-events="none">Столовая</text>
-<g id="local-removed-passage"><rect x="914" y="1784" width="78" height="331" fill="#f8fbff"/><line x1="918.5" y1="1783" x2="985.5" y2="1783" stroke="#234b9b" stroke-width="3"/><line x1="918.5" y1="2117" x2="985.5" y2="2117" stroke="#234b9b" stroke-width="3"/></g><path d="M900 4305H995V4400H900Z" id="local-canteen-stair" class="auditorium" fill="#234b9b"/></svg>
+<g id="local-removed-passage"><rect x="914" y="1784" width="78" height="331" fill="#f8fbff"/><line x1="918.5" y1="1783" x2="985.5" y2="1783" stroke="#234b9b" stroke-width="3"/><line x1="918.5" y1="2117" x2="985.5" y2="2117" stroke="#234b9b" stroke-width="3"/></g><path d="M900 4305H995V4400H900Z" id="local-canteen-stair" class="auditorium" fill="#234b9b"/>
+<path id="qr-assembly-hall" class="auditorium location-marker" d="M937 463H955V481H937Z" fill="#ADDFF8" stroke="#1F4B99" stroke-width="2"/>
+<path id="qr-lab-232" class="auditorium location-marker" d="M939 3227H957V3245H939Z" fill="#ADDFF8" stroke="#1F4B99" stroke-width="2"/>
+</svg>
